@@ -350,10 +350,62 @@
   margin-top: 0.8mm;
 }
 
-.ta .ruled {
+.ta .remark-block {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.5mm;
+  margin-top: 0.6mm;
+}
+
+.ta .remark-no {
+  flex: 0 0 auto;
+  line-height: 5.6mm;
+}
+
+.ta .remark-sheet {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  background: #eff6ff;
+  border-radius: 2px 2px 0 0;
+}
+
+.ta .remark-sheet.role-landlord { background: #fff7ed; }
+.ta .remark-sheet.role-tenant { background: #ecfdf5; }
+.ta .remark-sheet.is-locked { background: #f3f4f6; }
+.ta .remark-sheet:focus-within { background: #dbeafe; }
+
+.ta .remark-rule {
+  height: 5.6mm;
   border-bottom: 0.6pt solid #222;
-  height: 5.2mm;
-  margin-top: 0.4mm;
+}
+
+.ta .remark-box {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0 1px;
+  border: none;
+  resize: none;
+  overflow: hidden;
+  outline: none;
+  background: transparent;
+  color: #000;
+  font-family: "PingFang HK", "Microsoft JhengHei", "Noto Sans TC", Arial, sans-serif;
+  font-size: 8.5pt;
+  font-weight: 500;
+  line-height: 5.6mm;
+}
+
+@media print {
+  .ta .remark-sheet,
+  .ta .remark-sheet:focus-within {
+    background: transparent !important;
+    border-radius: 0 !important;
+  }
 }
 
 @media print {

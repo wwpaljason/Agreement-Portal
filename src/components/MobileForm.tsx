@@ -30,14 +30,26 @@ export function MobileForm() {
                     <span className="m-en">{field.labelEn}</span>
                     <span className={`role-pill role-${role}`}>{roleLabel(role)}</span>
                   </span>
-                  <input
-                    value={editor.values[field.id] ?? ""}
-                    readOnly={!editable}
-                    maxLength={2000}
-                    autoComplete="off"
-                    spellCheck={false}
-                    onChange={(event) => editor.setValue(field.id, event.target.value)}
-                  />
+                  {field.id === "remarks" ? (
+                    <textarea
+                      rows={5}
+                      value={editor.values[field.id] ?? ""}
+                      readOnly={!editable}
+                      maxLength={2000}
+                      autoComplete="off"
+                      spellCheck={false}
+                      onChange={(event) => editor.setValue(field.id, event.target.value)}
+                    />
+                  ) : (
+                    <input
+                      value={editor.values[field.id] ?? ""}
+                      readOnly={!editable}
+                      maxLength={2000}
+                      autoComplete="off"
+                      spellCheck={false}
+                      onChange={(event) => editor.setValue(field.id, event.target.value)}
+                    />
+                  )}
                 </label>
               );
             })}

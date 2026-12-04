@@ -195,7 +195,7 @@ html.doc-pinch body {
 .m-label, .role-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .m-zh { font-weight: 650; }
 .m-en { color: var(--muted); font-size: 13px; }
-.m-field input {
+.m-field input, .m-field textarea {
   display: block;
   width: 100%;
   margin-top: 6px;
@@ -204,8 +204,10 @@ html.doc-pinch body {
   border: 1px solid #d6d3d1;
   border-radius: 8px;
   background: #fff;
+  font-family: inherit;
 }
-.m-field input:read-only { background: #f5f5f4; color: #44403c; }
+.m-field textarea { resize: vertical; line-height: 1.45; }
+.m-field input:read-only, .m-field textarea:read-only { background: #f5f5f4; color: #44403c; }
 .role-pill {
   font-size: 11px;
   font-weight: 700;

@@ -68,6 +68,14 @@ export const S = {
   breakPayLandlord: "strike.breakPay.landlord",
   breakPayTenant: "strike.breakPay.tenant",
   breakPayOther: "strike.breakPay.other",
+  rentFreeGovRent: "strike.rentFree.charge.govRent",
+  rentFreeRates: "strike.rentFree.charge.rates",
+  rentFreeMgmt: "strike.rentFree.charge.mgmt",
+  rentFreeWater: "strike.rentFree.charge.water",
+  rentFreeElectricity: "strike.rentFree.charge.electricity",
+  rentFreeGas: "strike.rentFree.charge.gas",
+  rentFreeTelephone: "strike.rentFree.charge.telephone",
+  rentFreeOther: "strike.rentFree.charge.other",
 } as const;
 
 export type FurnitureItem = { id: string; en: string; zh: string };
@@ -329,6 +337,23 @@ export const tenancyAgreement: TemplateDef = {
         field(F.rentFreeDays, "免租期日數", "Rent-free days", agent),
         field(F.rentFreeFrom, "免租期開始", "Rent-free from", agent),
         field(F.rentFreeTo, "免租期結束", "Rent-free to", agent),
+      ],
+      strikes: [
+        {
+          id: "rentFreeCharges",
+          labelZh: "免租期內租客負責的費用",
+          labelEn: "Charges the tenant pays during the rent-free period",
+          options: [
+            { id: S.rentFreeGovRent, zh: "地租", en: "Government Rent" },
+            { id: S.rentFreeRates, zh: "差餉", en: "Government Rates" },
+            { id: S.rentFreeMgmt, zh: "管理費", en: "management fees" },
+            { id: S.rentFreeWater, zh: "水", en: "water" },
+            { id: S.rentFreeElectricity, zh: "電", en: "electricity" },
+            { id: S.rentFreeGas, zh: "煤氣", en: "gas" },
+            { id: S.rentFreeTelephone, zh: "電話費", en: "telephone" },
+            { id: S.rentFreeOther, zh: "其他一切雜費", en: "other outgoings" },
+          ],
+        },
       ],
     },
     {

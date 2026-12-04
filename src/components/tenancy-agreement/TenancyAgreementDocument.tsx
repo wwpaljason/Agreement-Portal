@@ -33,6 +33,35 @@ function Sheet({ n, children }: { n: number; children: ReactNode }) {
   );
 }
 
+const REMARK_LINES = 5;
+
+function RemarkLines() {
+  const editor = useEditor();
+  const mode = useDocMode();
+  const editable = mode === "edit" && editor.canEditField(F.remarks);
+  const role = editor.fieldRoles[F.remarks] ?? "agent";
+  return (
+    <div className="remark-block">
+      <span className="remark-no">2.</span>
+      <div className={["remark-sheet", editable ? `is-editable role-${role}` : "is-locked"].join(" ")}>
+        {Array.from({ length: REMARK_LINES }, (_, index) => (
+          <div className="remark-rule" key={index} />
+        ))}
+        <textarea
+          className="remark-box"
+          aria-label="Remark 2"
+          rows={REMARK_LINES}
+          value={editor.values[F.remarks] ?? ""}
+          readOnly={!editable}
+          maxLength={2000}
+          spellCheck={false}
+          onChange={(event) => editor.setValue(F.remarks, event.target.value)}
+        />
+      </div>
+    </div>
+  );
+}
+
 function Clause({ n, en, zh }: { n?: string; en?: ReactNode; zh?: ReactNode }) {
   return (
     <div className={n ? "clause" : "clause cont"}>
@@ -497,11 +526,19 @@ export function TenancyAgreementDocument({ mode }: { mode: "edit" | "print" }) {
               <Fill id={F.rentFreeTo} width="md" /> <span className="nowrap">（包括首尾兩天）</span>
             </div>
             <div className="en">
-              provided that the Tenant shall be responsible for the charges of Government Rent, Government Rates,
-              management fees, water, electricity, gas, telephone and other outgoings payable in respect of the
-              Premises during such rent free period.
+              provided that the Tenant shall be responsible for the charges of{" "}
+              <Opt id={S.rentFreeGovRent}>Government Rent</Opt>, <Opt id={S.rentFreeRates}>Government Rates</Opt>,{" "}
+              <Opt id={S.rentFreeMgmt}>management fees</Opt>, <Opt id={S.rentFreeWater}>water</Opt>,{" "}
+              <Opt id={S.rentFreeElectricity}>electricity</Opt>, <Opt id={S.rentFreeGas}>gas</Opt>,{" "}
+              <Opt id={S.rentFreeTelephone}>telephone</Opt> and <Opt id={S.rentFreeOther}>other outgoings</Opt> payable
+              in respect of the Premises during such rent free period.
             </div>
-            <div className="zh">但租客仍需負責繳付免租期內一切地租、差餉、管理費、水、電、煤氣及電話費及其他一切雜費支出。</div>
+            <div className="zh">
+              但租客仍需負責繳付免租期內一切<Opt id={S.rentFreeGovRent}>地租</Opt>、<Opt id={S.rentFreeRates}>差餉</Opt>、
+              <Opt id={S.rentFreeMgmt}>管理費</Opt>、<Opt id={S.rentFreeWater}>水</Opt>、<Opt id={S.rentFreeElectricity}>電</Opt>、
+              <Opt id={S.rentFreeGas}>煤氣</Opt>及<Opt id={S.rentFreeTelephone}>電話費</Opt>及
+              <Opt id={S.rentFreeOther}>其他一切雜費</Opt>支出。
+            </div>
           </div>
         </Sheet>
 
@@ -552,14 +589,7 @@ export function TenancyAgreementDocument({ mode }: { mode: "edit" | "print" }) {
                 <span>租客須將租金存入業主銀行戶口號碼：</span>
                 <Fill id={F.rentAccount} width="grow" />
               </div>
-              <div className="bilingual-row">
-                <span>2.</span>
-                <Fill id={F.remarks} width="grow" />
-              </div>
-              <div className="ruled" />
-              <div className="ruled" />
-              <div className="ruled" />
-              <div className="ruled" />
+              <RemarkLines />
             </div>
           </div>
         </Sheet>

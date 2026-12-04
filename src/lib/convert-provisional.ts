@@ -280,7 +280,11 @@ export function convertProvisional(
   const rentFreePayer = kept(strikes, [PS.rentFreeLandlord, PS.rentFreeTenant]);
   if (rentFreePayer === PS.rentFreeLandlord) remarks.push("免租期內差餉、管理費及地租由業主支付");
   if (useText && matchedUses.length !== 1) remarks.push(useText);
-  set(out, T.remarks, remarks.filter(Boolean).join(" / "));
+  const remarkLines = remarks.filter(Boolean);
+  const shown = remarkLines.slice(0, 4);
+  const rest = remarkLines.slice(4);
+  if (rest.length) shown.push(rest.join(" / "));
+  set(out, T.remarks, shown.join("\n"));
 
   return { values: out, strikes: crossed };
 }
