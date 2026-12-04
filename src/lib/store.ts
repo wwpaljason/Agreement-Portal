@@ -1,6 +1,7 @@
 import { ObjectId, type Collection } from "mongodb";
 import { randomBytes } from "crypto";
 import { getDb, PortalError } from "./mongodb";
+import { convertProvisional } from "./convert-provisional";
 import {
   getTemplate,
   resolveRoles,
@@ -9,8 +10,17 @@ import {
 } from "./templates/registry";
 import type { Role } from "./templates/types";
 
+export type CaseDoc = {
+  _id: ObjectId;
+  title: string;
+  createdBy: string;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
 export type AgreementDoc = {
   _id: ObjectId;
+  caseId?: ObjectId;
   templateSlug: string;
   title: string;
   values: Record<string, string>;
@@ -31,6 +41,8 @@ export type TemplateConfigDoc = {
 
 export type AgentAgreement = {
   id: string;
+  caseId: string | null;
+  caseTitle: string | null;
   templateSlug: string;
   title: string;
   values: Record<string, string>;
@@ -41,6 +53,24 @@ export type AgentAgreement = {
   tenantToken: string;
   createdAt: string;
   updatedAt: string;
+};
+
+export type CaseSummary = {
+  id: string;
+  title: string;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+  documentCount: number;
+};
+
+export type CaseDetail = {
+  id: string;
+  title: string;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+  agreements: AgentAgreement[];
 };
 
 export type PartyAgreement = {
@@ -62,6 +92,22 @@ function token() {
 async function agreements(): Promise<Collection<AgreementDoc>> {
   const db = await getDb();
   return db.collection<AgreementDoc>("agreements");
+}
+
+async function cases(): Promise<Collection<CaseDoc>> {
+  const db = await getDb();
+  return db.collection<CaseDoc>("cases");
+}
+
+function cleanCaseTitle(input: unknown): string {
+  if (typeof input !== "string") throw new PortalError("Case needs a name.");
+  const title = input.trim().slice(0, 200);
+  if (!title) throw new PortalError("Case needs a name.");
+  return title;
+}
+
+async function touchCase(caseId: ObjectId) {
+  await (await cases()).updateOne({ _id: caseId }, { $set: { updatedAt: new Date() } });
 }
 
 async function configs(): Promise<Collection<TemplateConfigDoc>> {
@@ -154,12 +200,50 @@ function cleanTitle(input: unknown): string | undefined {
   return title || "Untitled agreement";
 }
 
-export async function createAgreement(slug: string, email: string) {
+export async function createCase(title: string, email: string) {
+  const now = new Date();
+  const doc: CaseDoc = {
+    _id: new ObjectId(),
+    title: cleanCaseTitle(title),
+    createdBy: email,
+    createdAt: now,
+    updatedAt: now,
+  };
+  await (await cases()).insertOne(doc);
+  return doc._id.toHexString();
+}
+
+export async function renameCase(id: string, title: string) {
+  if (!ObjectId.isValid(id)) return false;
+  const result = await (await cases()).updateOne(
+    { _id: new ObjectId(id) },
+    { $set: { title: cleanCaseTitle(title), updatedAt: new Date() } },
+  );
+  return result.matchedCount > 0;
+}
+
+export async function deleteCase(id: string) {
+  if (!ObjectId.isValid(id)) return false;
+  const caseId = new ObjectId(id);
+  const col = await cases();
+  const existing = await col.findOne({ _id: caseId });
+  if (!existing) return false;
+  await (await agreements()).deleteMany({ caseId });
+  const result = await col.deleteOne({ _id: caseId });
+  return result.deletedCount > 0;
+}
+
+export async function createAgreement(slug: string, email: string, caseId: string) {
   const template = getTemplate(slug);
   if (!template) throw new PortalError("Unknown template.");
+  if (!ObjectId.isValid(caseId)) throw new PortalError("Case not found.");
+  const caseObjectId = new ObjectId(caseId);
+  const parent = await (await cases()).findOne({ _id: caseObjectId });
+  if (!parent) throw new PortalError("Case not found.");
   const now = new Date();
   const doc: AgreementDoc = {
     _id: new ObjectId(),
+    caseId: caseObjectId,
     templateSlug: slug,
     title: `${template.nameEn}`,
     values: {},
@@ -171,12 +255,59 @@ export async function createAgreement(slug: string, email: string) {
     updatedAt: now,
   };
   await (await agreements()).insertOne(doc);
+  await touchCase(caseObjectId);
   return doc._id.toHexString();
 }
 
-function toAgent(doc: AgreementDoc, fieldRoles: Record<string, Role>): AgentAgreement {
+export async function convertProvisionalToTenancy(id: string, email: string) {
+  if (!ObjectId.isValid(id)) throw new PortalError("Agreement not found.");
+  const existing = await (await agreements()).findOne({ _id: new ObjectId(id) });
+  if (!existing) throw new PortalError("Agreement not found.");
+  if (existing.templateSlug !== "provisional-tenancy") {
+    throw new PortalError("Only a provisional tenancy can be converted.");
+  }
+  const template = getTemplate("tenancy-agreement");
+  if (!template) throw new PortalError("Unknown template.");
+
+  const converted = convertProvisional(existing.values ?? {}, readStrikes(existing.templateSlug, existing.strikes));
+  const allowed = new Set(templateFields(template).map((field) => field.id));
+  const values = cleanValues(template.slug, converted.values, allowed);
+  const strikes = cleanStrikes(template.slug, converted.strikes);
+  const stored: Record<string, boolean> = {};
+  for (const [key, value] of Object.entries(strikes)) stored[strikeStorageKey(key)] = value;
+
+  const now = new Date();
+  const title =
+    existing.title.trim() && existing.title.trim() !== "Provisional Tenancy Agreement"
+      ? existing.title.trim().slice(0, 200)
+      : template.nameEn;
+  const doc: AgreementDoc = {
+    _id: new ObjectId(),
+    ...(existing.caseId ? { caseId: existing.caseId } : {}),
+    templateSlug: template.slug,
+    title,
+    values,
+    strikes: stored,
+    createdBy: email,
+    landlordToken: token(),
+    tenantToken: token(),
+    createdAt: now,
+    updatedAt: now,
+  };
+  await (await agreements()).insertOne(doc);
+  if (existing.caseId) await touchCase(existing.caseId);
+  return doc._id.toHexString();
+}
+
+function toAgent(
+  doc: AgreementDoc,
+  fieldRoles: Record<string, Role>,
+  caseTitle: string | null = null,
+): AgentAgreement {
   return {
     id: doc._id.toHexString(),
+    caseId: doc.caseId ? doc.caseId.toHexString() : null,
+    caseTitle,
     templateSlug: doc.templateSlug,
     title: doc.title,
     values: doc.values ?? {},
@@ -190,8 +321,7 @@ function toAgent(doc: AgreementDoc, fieldRoles: Record<string, Role>): AgentAgre
   };
 }
 
-export async function listAgreements(): Promise<AgentAgreement[]> {
-  const docs = await (await agreements()).find({}).sort({ updatedAt: -1 }).toArray();
+async function hydrate(docs: AgreementDoc[], caseTitles?: Map<string, string>): Promise<AgentAgreement[]> {
   const roleCache = new Map<string, Record<string, Role>>();
   const rows: AgentAgreement[] = [];
   for (const doc of docs) {
@@ -200,16 +330,86 @@ export async function listAgreements(): Promise<AgentAgreement[]> {
       roles = await getFieldRoles(doc.templateSlug);
       roleCache.set(doc.templateSlug, roles);
     }
-    rows.push(toAgent(doc, roles));
+    const caseId = doc.caseId?.toHexString() ?? null;
+    rows.push(toAgent(doc, roles, caseId && caseTitles ? (caseTitles.get(caseId) ?? null) : null));
   }
   return rows;
+}
+
+function toCaseSummary(doc: CaseDoc, documentCount: number): CaseSummary {
+  return {
+    id: doc._id.toHexString(),
+    title: doc.title,
+    createdBy: doc.createdBy,
+    createdAt: doc.createdAt.toISOString(),
+    updatedAt: doc.updatedAt.toISOString(),
+    documentCount,
+  };
+}
+
+export async function listCases(): Promise<CaseSummary[]> {
+  const docs = await (await cases()).find({}).sort({ updatedAt: -1 }).toArray();
+  const counts = await (await agreements())
+    .aggregate<{ _id: ObjectId; n: number }>([
+      { $match: { caseId: { $type: "objectId" } } },
+      { $group: { _id: "$caseId", n: { $sum: 1 } } },
+    ])
+    .toArray();
+  const byId = new Map(counts.map((row) => [row._id.toHexString(), row.n]));
+  return docs.map((doc) => toCaseSummary(doc, byId.get(doc._id.toHexString()) ?? 0));
+}
+
+export async function getCase(id: string): Promise<CaseDetail | null> {
+  if (!ObjectId.isValid(id)) return null;
+  const doc = await (await cases()).findOne({ _id: new ObjectId(id) });
+  if (!doc) return null;
+  const agreementsInCase = await (await agreements())
+    .find({ caseId: doc._id })
+    .sort({ updatedAt: -1 })
+    .toArray();
+  const titles = new Map([[doc._id.toHexString(), doc.title]]);
+  return {
+    id: doc._id.toHexString(),
+    title: doc.title,
+    createdBy: doc.createdBy,
+    createdAt: doc.createdAt.toISOString(),
+    updatedAt: doc.updatedAt.toISOString(),
+    agreements: await hydrate(agreementsInCase, titles),
+  };
+}
+
+export async function listUnfiledAgreements(): Promise<AgentAgreement[]> {
+  const docs = await (await agreements())
+    .find({ caseId: { $exists: false } })
+    .sort({ updatedAt: -1 })
+    .toArray();
+  return hydrate(docs);
+}
+
+export async function assignAgreementToCase(agreementId: string, caseId: string) {
+  if (!ObjectId.isValid(agreementId) || !ObjectId.isValid(caseId)) return false;
+  const caseObjectId = new ObjectId(caseId);
+  const parent = await (await cases()).findOne({ _id: caseObjectId });
+  if (!parent) throw new PortalError("Case not found.");
+  const result = await (await agreements()).updateOne(
+    { _id: new ObjectId(agreementId) },
+    { $set: { caseId: caseObjectId, updatedAt: new Date() } },
+  );
+  if (!result.matchedCount) return false;
+  await touchCase(caseObjectId);
+  return true;
 }
 
 export async function getAgreement(id: string): Promise<AgentAgreement | null> {
   if (!ObjectId.isValid(id)) return null;
   const doc = await (await agreements()).findOne({ _id: new ObjectId(id) });
   if (!doc) return null;
-  return toAgent(doc, await getFieldRoles(doc.templateSlug));
+  let caseTitle: string | null = null;
+  if (doc.caseId) {
+    const parent = await (await cases()).findOne({ _id: doc.caseId }, { projection: { title: 1 } });
+    caseTitle = parent?.title ?? null;
+  }
+  return toAgent(doc, await getFieldRoles(doc.templateSlug), caseTitle);
 }
 
 export async function getAgreementByToken(partyToken: string): Promise<PartyAgreement | null> {
@@ -252,6 +452,10 @@ async function applyPatch(
   return result.matchedCount > 0;
 }
 
+async function touchAgreementCase(doc: AgreementDoc) {
+  if (doc.caseId) await touchCase(doc.caseId);
+}
+
 export async function updateAgreementAsAgent(id: string, body: unknown) {
   if (!ObjectId.isValid(id)) return false;
   if (!body || typeof body !== "object") throw new PortalError("Bad request.");
@@ -263,7 +467,16 @@ export async function updateAgreementAsAgent(id: string, body: unknown) {
   const values = cleanValues(existing.templateSlug, payload.values, allowed);
   const strikes = cleanStrikes(existing.templateSlug, payload.strikes);
   const title = cleanTitle(payload.title);
-  return applyPatch({ _id: existing._id }, existing.templateSlug, values, strikes, title, existing.strikes);
+  const ok = await applyPatch(
+    { _id: existing._id },
+    existing.templateSlug,
+    values,
+    strikes,
+    title,
+    existing.strikes,
+  );
+  if (ok) await touchAgreementCase(existing);
+  return ok;
 }
 
 export async function updateAgreementAsParty(partyToken: string, body: unknown) {
@@ -281,7 +494,7 @@ export async function updateAgreementAsParty(partyToken: string, body: unknown) 
   );
   const payload = body as Record<string, unknown>;
   const values = cleanValues(existing.templateSlug, payload.values, allowed);
-  return applyPatch(
+  const ok = await applyPatch(
     role === "landlord" ? { landlordToken: partyToken } : { tenantToken: partyToken },
     existing.templateSlug,
     values,
@@ -289,10 +502,16 @@ export async function updateAgreementAsParty(partyToken: string, body: unknown) 
     undefined,
     existing.strikes,
   );
+  if (ok) await touchAgreementCase(existing);
+  return ok;
 }
 
-export async function deleteAgreement(id: string) {
-  if (!ObjectId.isValid(id)) return false;
-  const result = await (await agreements()).deleteOne({ _id: new ObjectId(id) });
-  return result.deletedCount > 0;
+export async function deleteAgreement(id: string): Promise<string | null> {
+  if (!ObjectId.isValid(id)) return null;
+  const col = await agreements();
+  const existing = await col.findOne({ _id: new ObjectId(id) });
+  if (!existing) return null;
+  await col.deleteOne({ _id: existing._id });
+  if (existing.caseId) await touchCase(existing.caseId);
+  return existing.caseId?.toHexString() ?? "";
 }

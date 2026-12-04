@@ -28,6 +28,8 @@ export default async function AgreementPage({ params }: { params: Promise<{ id: 
       saveUrl={`/api/agreements/${agreement.id}`}
       landlordToken={agreement.landlordToken}
       tenantToken={agreement.tenantToken}
+      caseHref={agreement.caseId ? `/cases/${agreement.caseId}` : "/"}
+      caseLabel={agreement.caseTitle ?? "Cases"}
     />
   );
 }

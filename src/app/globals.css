@@ -79,7 +79,29 @@ button, input { font-family: inherit; }
 .card h2 { margin: 0 0 4px; font-size: 18px; }
 .card p { margin: 0; color: var(--muted); font-size: 14px; }
 .card-row, .create-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.name-input, .case-select {
+  border: 1px solid #d6d3d1;
+  background: #fff;
+  color: var(--ink);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 14px;
+  font-family: inherit;
+}
+.name-input { min-width: min(360px, 100%); }
+.case-select { max-width: 100%; }
 .meta { color: var(--muted); font-size: 13px; margin-top: 8px; }
+.section-label {
+  margin: 28px 0 10px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.card-link { color: inherit; display: block; }
+.card-link:hover { text-decoration: none; }
+.card-link:hover h2 { color: var(--accent); }
 
 .banner {
   background: #fff7ed;
@@ -109,6 +131,14 @@ button, input { font-family: inherit; }
 .editor-title-row { margin-bottom: 8px; }
 .title-input { flex: 1 1 220px; min-width: 0; font-size: 16px; font-weight: 650; }
 .back, .party-flag { font-size: 13px; font-weight: 700; color: var(--muted); }
+.back {
+  display: inline-block;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
 .party-title { font-size: 15px; }
 .save-state { font-size: 12px; font-weight: 700; color: var(--muted); min-width: 64px; }
 .save-saved { color: #047857; }

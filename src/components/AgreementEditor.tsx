@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
-import { deleteAgreementAction } from "@/app/actions";
+import { convertProvisionalAction, deleteAgreementAction } from "@/app/actions";
 import { getTemplate } from "@/lib/templates/registry";
 import type { Role } from "@/lib/templates/types";
 import { EditorProvider, type EditorState } from "./editor-context";
@@ -21,6 +21,8 @@ type Props = {
   fieldRoles: Record<string, Role>;
   saveUrl: string | null;
   agreementId?: string;
+  caseHref?: string;
+  caseLabel?: string;
   landlordToken?: string;
   tenantToken?: string;
 };
@@ -249,6 +251,7 @@ export function AgreementEditor(props: Props) {
   const [copied, setCopied] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [pendingDelete, startDelete] = useTransition();
+  const [pendingConvert, startConvert] = useTransition();
   const dirtyValues = useRef<Record<string, string>>({});
   const dirtyStrikes = useRef<Record<string, boolean>>({});
   const dirtyTitle = useRef<string | null>(null);
@@ -277,11 +280,11 @@ export function AgreementEditor(props: Props) {
   );
 
   const flush = useCallback(async () => {
-    if (!props.saveUrl) return;
+    if (!props.saveUrl) return true;
     const valuesPatch = dirtyValues.current;
     const strikesPatch = dirtyStrikes.current;
     const titlePatch = dirtyTitle.current;
-    if (!Object.keys(valuesPatch).length && !Object.keys(strikesPatch).length && titlePatch == null) return;
+    if (!Object.keys(valuesPatch).length && !Object.keys(strikesPatch).length && titlePatch == null) return true;
     dirtyValues.current = {};
     dirtyStrikes.current = {};
     dirtyTitle.current = null;
@@ -301,14 +304,16 @@ export function AgreementEditor(props: Props) {
         Object.keys(dirtyValues.current).length > 0 ||
         Object.keys(dirtyStrikes.current).length > 0 ||
         dirtyTitle.current != null;
-      if (!mounted.current) return;
+      if (!mounted.current) return true;
       setStatus(pending ? "saving" : "saved");
-      if (pending) void flush();
+      if (pending) return flush();
+      return true;
     } catch {
       dirtyValues.current = { ...valuesPatch, ...dirtyValues.current };
       dirtyStrikes.current = { ...strikesPatch, ...dirtyStrikes.current };
       if (titlePatch != null && dirtyTitle.current == null) dirtyTitle.current = titlePatch;
       if (mounted.current) setStatus("error");
+      return false;
     }
   }, [props.saveUrl]);
 
@@ -398,6 +403,16 @@ export function AgreementEditor(props: Props) {
     window.print();
   }
 
+  async function convertToTenancy() {
+    if (!props.agreementId || pendingConvert) return;
+    if (timer.current) clearTimeout(timer.current);
+    const saved = await flush();
+    if (!saved) return;
+    startConvert(() => {
+      void convertProvisionalAction(props.agreementId!);
+    });
+  }
+
   const landlordUrl = origin && props.landlordToken ? `${origin}/p/${props.landlordToken}` : "";
   const tenantUrl = origin && props.tenantToken ? `${origin}/p/${props.tenantToken}` : "";
   const pageCount = getTemplate(props.templateSlug)?.pages ?? 2;
@@ -410,8 +425,8 @@ export function AgreementEditor(props: Props) {
         <div className="editor-bar">
           <div className="editor-title-row">
             {props.actor === "agent" ? (
-              <a className="back" href="/">
-                Agreements
+              <a className="back" href={props.caseHref ?? "/"}>
+                {props.caseLabel ?? "Cases"}
               </a>
             ) : (
               <span className="party-flag">
@@ -454,9 +469,16 @@ export function AgreementEditor(props: Props) {
                 {fitWidth ? "Full size" : "Fit size"}
               </button>
             )}
-            {props.actor === "agent" &&(<button type="button" className="btn primary" onClick={printPdf}>
-              Export PDF
-            </button>)}
+            {props.actor === "agent" && props.templateSlug === "provisional-tenancy" && props.agreementId && (
+              <button type="button" className="btn" disabled={pendingConvert} onClick={() => void convertToTenancy()}>
+                {pendingConvert ? "Converting…" : "Convert to Tenancy Agreement"}
+              </button>
+            )}
+            {props.actor === "agent" && (
+              <button type="button" className="btn primary" onClick={printPdf}>
+                Export PDF
+              </button>
+            )}
             {props.actor === "agent" && props.agreementId && (
               <button type="button" className="btn danger" onClick={() => setConfirmDelete(true)}>
                 Delete

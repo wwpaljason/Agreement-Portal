@@ -9,7 +9,7 @@ export default async function PortalLayout({ children }: { children: React.React
           約
         </a>
         <nav>
-          <a href="/">Agreements</a>
+          <a href="/">Cases</a>
           <a href="/templates">Templates</a>
         </nav>
         <span className="who">{session?.user?.email}</span>

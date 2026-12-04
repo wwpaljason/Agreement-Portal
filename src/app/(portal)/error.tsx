@@ -1,7 +1,7 @@
 "use client";
 
 export default function ErrorPage({ error, reset }: { error: Error; reset: () => void }) {
-  const safe = /MongoDB|MONGODB_URI|Unknown template|not found/i.test(error.message);
+  const safe = /MongoDB|MONGODB_URI|Unknown template|not found|needs a name|converted/i.test(error.message);
   return (
     <main className="wrap">
       <h1>Something went wrong</h1>

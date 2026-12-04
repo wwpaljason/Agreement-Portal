@@ -17,6 +17,8 @@ async function ensureIndexes(db: Db) {
   await agreements.createIndex({ landlordToken: 1 }, { unique: true });
   await agreements.createIndex({ tenantToken: 1 }, { unique: true });
   await agreements.createIndex({ updatedAt: -1 });
+  await agreements.createIndex({ caseId: 1, updatedAt: -1 });
+  await db.collection("cases").createIndex({ updatedAt: -1 });
   await db.collection("templateConfigs").createIndex({ slug: 1 }, { unique: true });
 }
 
