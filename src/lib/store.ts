@@ -2,6 +2,7 @@ import { ObjectId, type Collection } from "mongodb";
 import { randomBytes } from "crypto";
 import { getDb, PortalError } from "./mongodb";
 import { convertProvisional } from "./convert-provisional";
+import { tenancyToInvoice, tenancyToReceipt } from "./convert-tenancy";
 import {
   getTemplate,
   resolveRoles,
@@ -297,6 +298,85 @@ export async function convertProvisionalToTenancy(id: string, email: string) {
   await (await agreements()).insertOne(doc);
   if (existing.caseId) await touchCase(existing.caseId);
   return doc._id.toHexString();
+}
+
+function derivedTitle(sourceTitle: string, templateName: string) {
+  const title = sourceTitle.trim();
+  if (!title || title === "Tenancy Agreement") return templateName;
+  return `${title} — ${templateName}`.slice(0, 200);
+}
+
+function buildAgreement(
+  templateSlug: string,
+  title: string,
+  values: Record<string, string>,
+  strikes: Record<string, boolean>,
+  email: string,
+  caseId: ObjectId | undefined,
+  at: Date,
+): AgreementDoc {
+  const template = getTemplate(templateSlug);
+  if (!template) throw new PortalError("Unknown template.");
+  const allowed = new Set(templateFields(template).map((field) => field.id));
+  const cleanedValues = cleanValues(template.slug, values, allowed);
+  const cleanedStrikes = cleanStrikes(template.slug, strikes);
+  const stored: Record<string, boolean> = {};
+  for (const [key, value] of Object.entries(cleanedStrikes)) stored[strikeStorageKey(key)] = value;
+  return {
+    _id: new ObjectId(),
+    ...(caseId ? { caseId } : {}),
+    templateSlug: template.slug,
+    title,
+    values: cleanedValues,
+    strikes: stored,
+    createdBy: email,
+    landlordToken: token(),
+    tenantToken: token(),
+    createdAt: at,
+    updatedAt: at,
+  };
+}
+
+export async function createInvoiceAndReceiptFromTenancy(id: string, email: string) {
+  if (!ObjectId.isValid(id)) throw new PortalError("Agreement not found.");
+  const existing = await (await agreements()).findOne({ _id: new ObjectId(id) });
+  if (!existing) throw new PortalError("Agreement not found.");
+  if (existing.templateSlug !== "tenancy-agreement") {
+    throw new PortalError("Only a tenancy agreement can generate an invoice and receipt.");
+  }
+  const invoiceTemplate = getTemplate("invoice");
+  const receiptTemplate = getTemplate("receipt");
+  if (!invoiceTemplate || !receiptTemplate) throw new PortalError("Unknown template.");
+
+  const source = existing.values ?? {};
+  const invoice = tenancyToInvoice(source);
+  const receipt = tenancyToReceipt(source);
+  const now = new Date();
+  const invoiceDoc = buildAgreement(
+    invoiceTemplate.slug,
+    derivedTitle(existing.title, invoiceTemplate.nameEn),
+    invoice.values,
+    invoice.strikes,
+    email,
+    existing.caseId,
+    new Date(now.getTime() + 1),
+  );
+  const receiptDoc = buildAgreement(
+    receiptTemplate.slug,
+    derivedTitle(existing.title, receiptTemplate.nameEn),
+    receipt.values,
+    receipt.strikes,
+    email,
+    existing.caseId,
+    now,
+  );
+  await (await agreements()).insertMany([receiptDoc, invoiceDoc]);
+  if (existing.caseId) await touchCase(existing.caseId);
+  return {
+    invoiceId: invoiceDoc._id.toHexString(),
+    receiptId: receiptDoc._id.toHexString(),
+    caseId: existing.caseId ? existing.caseId.toHexString() : null,
+  };
 }
 
 function toAgent(

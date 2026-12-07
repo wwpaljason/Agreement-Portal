@@ -1,11 +1,13 @@
 "use client";
 
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
-import { convertProvisionalAction, deleteAgreementAction } from "@/app/actions";
+import { convertProvisionalAction, createInvoiceAndReceiptAction, deleteAgreementAction } from "@/app/actions";
 import { getTemplate } from "@/lib/templates/registry";
 import type { Role } from "@/lib/templates/types";
 import { EditorProvider, type EditorState } from "./editor-context";
 import { MobileForm } from "./MobileForm";
+import { InvoiceDocument } from "./money/InvoiceDocument";
+import { ReceiptDocument } from "./money/ReceiptDocument";
 import { TenancyAgreementDocument } from "./tenancy-agreement/TenancyAgreementDocument";
 import { TenancyDocument } from "./tenancy/TenancyDocument";
 
@@ -252,6 +254,7 @@ export function AgreementEditor(props: Props) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [pendingDelete, startDelete] = useTransition();
   const [pendingConvert, startConvert] = useTransition();
+  const [pendingBilling, startBilling] = useTransition();
   const dirtyValues = useRef<Record<string, string>>({});
   const dirtyStrikes = useRef<Record<string, boolean>>({});
   const dirtyTitle = useRef<string | null>(null);
@@ -413,11 +416,20 @@ export function AgreementEditor(props: Props) {
     });
   }
 
+  async function createInvoiceAndReceipt() {
+    if (!props.agreementId || pendingBilling) return;
+    if (timer.current) clearTimeout(timer.current);
+    const saved = await flush();
+    if (!saved) return;
+    startBilling(() => {
+      void createInvoiceAndReceiptAction(props.agreementId!);
+    });
+  }
+
   const landlordUrl = origin && props.landlordToken ? `${origin}/p/${props.landlordToken}` : "";
   const tenantUrl = origin && props.tenantToken ? `${origin}/p/${props.tenantToken}` : "";
   const pageCount = getTemplate(props.templateSlug)?.pages ?? 2;
-  const visual =
-    props.templateSlug === "provisional-tenancy" || props.templateSlug === "tenancy-agreement";
+  const visual = Boolean(getTemplate(props.templateSlug));
 
   return (
     <EditorProvider value={editor}>
@@ -472,6 +484,11 @@ export function AgreementEditor(props: Props) {
             {props.actor === "agent" && props.templateSlug === "provisional-tenancy" && props.agreementId && (
               <button type="button" className="btn" disabled={pendingConvert} onClick={() => void convertToTenancy()}>
                 {pendingConvert ? "Converting…" : "Convert to Tenancy Agreement"}
+              </button>
+            )}
+            {props.actor === "agent" && props.templateSlug === "tenancy-agreement" && props.agreementId && (
+              <button type="button" className="btn" disabled={pendingBilling} onClick={() => void createInvoiceAndReceipt()}>
+                {pendingBilling ? "Creating…" : "Create Invoice & Receipt"}
               </button>
             )}
             {props.actor === "agent" && (
@@ -550,6 +567,8 @@ export function AgreementEditor(props: Props) {
 function TemplateDocument({ slug, mode }: { slug: string; mode: "edit" | "print" }) {
   if (slug === "tenancy-agreement") return <TenancyAgreementDocument mode={mode} />;
   if (slug === "provisional-tenancy") return <TenancyDocument mode={mode} />;
+  if (slug === "invoice") return <InvoiceDocument mode={mode} />;
+  if (slug === "receipt") return <ReceiptDocument mode={mode} />;
   return null;
 }
 

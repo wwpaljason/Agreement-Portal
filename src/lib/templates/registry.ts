@@ -1,8 +1,13 @@
+import { invoice } from "./invoice";
 import { provisionalTenancy } from "./provisional-tenancy";
+import { receipt } from "./receipt";
 import { tenancyAgreement } from "./tenancy-agreement";
 import type { Role, TemplateDef } from "./types";
 
-export const templates: TemplateDef[] = [provisionalTenancy, tenancyAgreement];
+export const templates: TemplateDef[] = [provisionalTenancy, tenancyAgreement, invoice, receipt];
+
+/** Started blank from a case. Invoice and receipt are generated from a tenancy agreement. */
+export const caseTemplates: TemplateDef[] = [provisionalTenancy, tenancyAgreement];
 
 export function getTemplate(slug: string): TemplateDef | null {
   return templates.find((template) => template.slug === slug) ?? null;

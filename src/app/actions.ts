@@ -7,6 +7,7 @@ import {
   assignAgreementToCase,
   convertProvisionalToTenancy,
   createAgreement,
+  createInvoiceAndReceiptFromTenancy,
   createCase,
   deleteAgreement,
   deleteCase,
@@ -91,6 +92,18 @@ export async function convertProvisionalAction(id: string) {
   } catch (error) {
     rethrowRedirect(error);
   }
+}
+
+export async function createInvoiceAndReceiptAction(id: string) {
+  const email = await emailOrLogin();
+  let href = "/";
+  try {
+    const created = await createInvoiceAndReceiptFromTenancy(id, email);
+    href = created.caseId ? `/cases/${created.caseId}` : `/agreements/${created.invoiceId}`;
+  } catch (error) {
+    rethrowRedirect(error);
+  }
+  redirect(href);
 }
 
 export async function fileAgreementAction(formData: FormData) {

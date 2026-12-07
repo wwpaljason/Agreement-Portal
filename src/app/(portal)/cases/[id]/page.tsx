@@ -3,7 +3,7 @@ import { auth } from "@/auth";
 import { createAgreementAction, renameCaseAction } from "@/app/actions";
 import { DeleteCaseButton } from "@/components/DeleteCaseButton";
 import { getCase } from "@/lib/store";
-import { getTemplate, templates } from "@/lib/templates/registry";
+import { caseTemplates, getTemplate } from "@/lib/templates/registry";
 
 export const dynamic = "force-dynamic";
 
@@ -45,7 +45,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
         Opened by {item.createdBy}. Add the documents that belong to this case.
       </p>
       <div className="create-row" style={{ marginBottom: 22 }}>
-        {templates.map((template) => (
+        {caseTemplates.map((template) => (
           <form key={template.slug} action={createAgreementAction}>
             <input type="hidden" name="templateSlug" value={template.slug} />
             <input type="hidden" name="caseId" value={item.id} />

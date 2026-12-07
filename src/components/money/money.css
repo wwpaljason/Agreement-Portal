@@ -1,0 +1,309 @@
+.money .page-footer {
+  justify-content: center;
+  font-size: 8pt;
+}
+
+.money .head {
+  text-align: center;
+  margin: 0 0 3.5mm;
+}
+
+.money .head h1 {
+  margin: 0;
+  font-size: 20pt;
+  font-weight: 700;
+  letter-spacing: 0.7em;
+  text-indent: 0.7em;
+  line-height: 1.15;
+}
+
+.money .head .en {
+  margin-top: 0.5mm;
+  font-size: 11pt;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-indent: 0.16em;
+}
+
+.money .meta {
+  display: flex;
+  gap: 5mm;
+  margin-top: 3mm;
+  text-align: left;
+}
+
+.money .meta .line {
+  flex: 1 1 0;
+}
+
+.money .lead {
+  margin: 0 0 2.5mm;
+  font-size: 8.4pt;
+  line-height: 1.35;
+}
+
+.money .lead .zh {
+  font-weight: 650;
+}
+
+.money .lead .en {
+  color: #333;
+}
+
+.money .pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4mm 7mm;
+  margin-bottom: 2.5mm;
+}
+
+.money .pair > * {
+  min-width: 0;
+}
+
+.money .block {
+  margin-top: 2.2mm;
+}
+
+.money .block-title {
+  display: flex;
+  align-items: baseline;
+  gap: 2mm;
+  border-bottom: 0.8pt solid #111;
+  margin-bottom: 1.2mm;
+  padding-bottom: 0.5mm;
+  line-height: 1.15;
+}
+
+.money .block-title b {
+  font-size: 9.5pt;
+  font-weight: 700;
+}
+
+.money .block-title span {
+  font-size: 8pt;
+  color: #333;
+}
+
+.money .line {
+  display: flex;
+  align-items: flex-end;
+  gap: 1.4mm;
+  margin: 0.85mm 0;
+  min-width: 0;
+}
+
+.money .lab {
+  display: inline-flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  line-height: 1.05;
+}
+
+.money .lab b {
+  font-size: 8.3pt;
+  font-weight: 650;
+}
+
+.money .lab > span {
+  font-size: 7pt;
+  color: #333;
+}
+
+.money .to {
+  flex: 0 0 auto;
+  font-size: 8pt;
+  padding-bottom: 1px;
+}
+
+.money table.lines {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 1mm;
+  font-size: 8.4pt;
+}
+
+.money table.lines th,
+.money table.lines td {
+  border: 0.6pt solid #222;
+  padding: 1.15mm 1.8mm;
+  vertical-align: middle;
+  text-align: left;
+}
+
+.money table.lines th {
+  font-size: 8pt;
+  font-weight: 700;
+  background: #f5f5f4;
+}
+
+.money table.lines td.num,
+.money table.lines th.num {
+  width: 42mm;
+}
+
+.money table.lines tr.total td {
+  font-weight: 700;
+  border-top: 1.2pt solid #111;
+}
+
+.money .cell-fill {
+  display: flex;
+  align-items: flex-end;
+  gap: 1.4mm;
+  min-width: 0;
+}
+
+.money .item-name {
+  flex: 0 0 auto;
+  line-height: 1.2;
+}
+
+.money .num-fill {
+  justify-content: flex-end;
+}
+
+.money .hkd {
+  flex: 0 0 auto;
+  font-size: 8pt;
+  padding-bottom: 1px;
+}
+
+.money .num-fill .fill-grow {
+  flex: 0 1 30mm;
+  width: 30mm;
+  min-width: 16mm;
+}
+
+.money .num-fill .fill-input {
+  text-align: right;
+}
+
+.money .pay-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 8mm;
+}
+
+.money .ticks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.4mm 5mm;
+  margin: 1.2mm 0 0.4mm;
+}
+
+.money .tick {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.3mm;
+}
+
+.money .tick .box {
+  width: 3.4mm;
+  height: 3.4mm;
+  border: 0.75pt solid #111;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 8pt;
+  line-height: 1;
+  flex: 0 0 auto;
+}
+
+.money .tick .tick-lab {
+  font-size: 8.2pt;
+  line-height: 1.15;
+}
+
+.money .tick[role="button"] {
+  cursor: pointer;
+}
+
+.money .tick[role="button"]:hover .box {
+  background: #fef3c7;
+}
+
+.money .notes {
+  display: block;
+  width: 100%;
+  height: 16mm;
+  margin-top: 1mm;
+  border: 0.6pt solid #222;
+  border-radius: 0;
+  resize: none;
+  padding: 1.2mm 1.6mm;
+  font: inherit;
+  font-size: 8.4pt;
+  line-height: 1.35;
+  color: #111;
+  background: #f0f7ff;
+  outline: none;
+}
+
+.money .notes.is-editable.role-agent { background: #eff6ff; }
+.money .notes.is-editable.role-landlord { background: #fff7ed; }
+.money .notes.is-editable.role-tenant { background: #ecfdf5; }
+.money .notes.is-editable:focus { background: #dbeafe; }
+.money .notes.is-locked { background: #f3f4f6; }
+
+.money .signs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10mm;
+  margin-top: 6mm;
+  align-items: stretch;
+}
+
+.money .signs > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.money .sign-rule {
+  border-bottom: 0.8pt solid #222;
+  min-height: 14mm;
+  margin-top: auto;
+  display: flex;
+  align-items: flex-end;
+}
+
+.money .sign-rule .line {
+  flex: 1 1 auto;
+  margin: 0;
+}
+
+.money .sign-cap {
+  margin-top: 1mm;
+  font-size: 8pt;
+  line-height: 1.25;
+}
+
+.money .sign-cap span {
+  display: block;
+  color: #333;
+  font-size: 7.4pt;
+}
+
+.money .w-xl {
+  width: 56mm;
+  flex: 0 0 56mm;
+}
+
+@media print {
+  .money table.lines th {
+    background: #f5f5f4 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .money .notes,
+  .money .notes.is-editable {
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .money .tick[role="button"]:hover .box {
+    background: transparent !important;
+  }
+}
