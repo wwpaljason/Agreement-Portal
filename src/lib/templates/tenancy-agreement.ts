@@ -76,6 +76,10 @@ export const S = {
   rentFreeGas: "strike.rentFree.charge.gas",
   rentFreeTelephone: "strike.rentFree.charge.telephone",
   rentFreeOther: "strike.rentFree.charge.other",
+  depositWan: "strike.deposit.wan",
+  depositQian: "strike.deposit.qian",
+  depositBai: "strike.deposit.bai",
+  depositShi: "strike.deposit.shi",
 } as const;
 
 export type FurnitureItem = { id: string; en: string; zh: string };
@@ -90,6 +94,10 @@ export type FurnitureRoom = {
 
 export function furnitureCheckId(roomId: string, itemId: string) {
   return `check.furn.${roomId}.${itemId}`;
+}
+
+export function furnitureRoomStrikeId(roomId: string) {
+  return `strike.furn.room.${roomId}`;
 }
 
 export const furnitureRooms: FurnitureRoom[] = [
@@ -201,6 +209,12 @@ function roomSection(room: FurnitureRoom): SectionDef {
     fields: [field(room.otherId, `${room.zh}其他`, `${room.en} — other`, agent)],
     strikes: [
       {
+        id: `furn-room-${room.id}`,
+        labelZh: "刪去此房",
+        labelEn: "Strike this room",
+        options: [{ id: furnitureRoomStrikeId(room.id), zh: room.zh, en: room.en }],
+      },
+      {
         id: `furn-${room.id}`,
         kind: "check",
         labelZh: "包括的傢俬及設備",
@@ -270,6 +284,19 @@ export const tenancyAgreement: TemplateDef = {
         field(F.depositQian, "保證金（千）", "Deposit — 千", agent),
         field(F.depositBai, "保證金（百）", "Deposit — 百", agent),
         field(F.depositShi, "保證金（拾）", "Deposit — 拾", agent),
+      ],
+      strikes: [
+        {
+          id: "depositPlaces",
+          labelZh: "保證金位數（刪去不適用）",
+          labelEn: "Deposit place values",
+          options: [
+            { id: S.depositWan, zh: "萬", en: "×10,000" },
+            { id: S.depositQian, zh: "千", en: "×1,000" },
+            { id: S.depositBai, zh: "百", en: "×100" },
+            { id: S.depositShi, zh: "拾元正", en: "×10" },
+          ],
+        },
       ],
     },
     {

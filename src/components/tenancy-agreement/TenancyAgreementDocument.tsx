@@ -7,6 +7,7 @@ import {
   furnitureCheckId,
   furnitureLeft,
   furnitureRight,
+  furnitureRoomStrikeId,
   furnitureRooms,
   type FurnitureRoom,
 } from "@/lib/templates/tenancy-agreement";
@@ -111,10 +112,76 @@ function Key({ en, zh }: { en: string; zh: string }) {
   );
 }
 
-function Room({ room }: { room: FurnitureRoom }) {
+function Place({
+  id,
+  strikeId,
+  width,
+  unit,
+}: {
+  id: string;
+  strikeId: string;
+  width: "sm" | "xs";
+  unit: string;
+}) {
+  const editor = useEditor();
+  const mode = useDocMode();
+  const interactive = mode === "edit" && editor.canEditStrikes;
+  const struck = !!editor.strikes[strikeId];
+
   return (
-    <div className="room">
-      <div className="room-title">
+    <span className={struck ? "place struck" : "place"}>
+      <span className="place-box">
+        <Fill id={id} width={width} />
+      </span>
+      <span
+        className="place-unit"
+        role={interactive ? "button" : undefined}
+        tabIndex={interactive ? 0 : undefined}
+        title={interactive ? "點擊切換刪除線 Click to strike" : undefined}
+        onClick={interactive ? () => editor.toggleStrike(strikeId) : undefined}
+        onKeyDown={
+          interactive
+            ? (event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  editor.toggleStrike(strikeId);
+                }
+              }
+            : undefined
+        }
+      >
+        {unit}
+      </span>
+    </span>
+  );
+}
+
+function Room({ room }: { room: FurnitureRoom }) {
+  const editor = useEditor();
+  const mode = useDocMode();
+  const strikeId = furnitureRoomStrikeId(room.id);
+  const interactive = mode === "edit" && editor.canEditStrikes;
+  const struck = !!editor.strikes[strikeId];
+
+  return (
+    <div className={struck ? "room struck" : "room"}>
+      <div
+        className="room-title"
+        role={interactive ? "button" : undefined}
+        tabIndex={interactive ? 0 : undefined}
+        title={interactive ? "點擊刪去此房 Click to strike this room" : undefined}
+        onClick={interactive ? () => editor.toggleStrike(strikeId) : undefined}
+        onKeyDown={
+          interactive
+            ? (event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  editor.toggleStrike(strikeId);
+                }
+              }
+            : undefined
+        }
+      >
         {room.en} {room.zh}
       </div>
       {room.items.map((item) => (
@@ -440,14 +507,11 @@ export function TenancyAgreementDocument({ mode }: { mode: "edit" | "print" }) {
             <div className="bilingual-row deposit-row">
               <Key en="Security Deposit" zh="保證金" />
               <span>HK$ / 港幣</span>
-              <Fill id={F.depositWan} width="sm" />
-              <span>萬</span>
-              <Fill id={F.depositQian} width="xs" />
-              <span>千</span>
-              <Fill id={F.depositBai} width="xs" />
-              <span>百</span>
-              <Fill id={F.depositShi} width="xs" />
-              <span>拾元正</span>
+              <Place id={F.depositWan} strikeId={S.depositWan} width="sm" unit="萬" />
+              <Place id={F.depositQian} strikeId={S.depositQian} width="xs" unit="千" />
+              <Place id={F.depositBai} strikeId={S.depositBai} width="xs" unit="百" />
+              <Place id={F.depositShi} strikeId={S.depositShi} width="xs" unit="拾" />
+              元正
             </div>
           </div>
 

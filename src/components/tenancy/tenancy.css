@@ -56,6 +56,20 @@
   justify-content: space-between;
   align-items: flex-start;
   margin-bottom: 1px;
+  position: relative;
+}
+
+.tenancy .pta-ref {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  gap: 1.2mm;
+  font-size: 7.5pt;
+  line-height: 1.15;
+  white-space: nowrap;
 }
 
 .tenancy .copyright-box {

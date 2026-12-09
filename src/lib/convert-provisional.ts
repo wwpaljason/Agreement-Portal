@@ -154,6 +154,7 @@ export function convertProvisional(
 ): { values: Record<string, string>; strikes: Record<string, boolean> } {
   const out: Record<string, string> = {};
   const crossed: Record<string, boolean> = {};
+  set(out, T.refNo, text(values, P.refNo));
 
   const agreement = parseDate(text(values, P.formalSigningDate) || text(values, P.agreementDate));
   if (agreement) {

@@ -5,6 +5,7 @@ const landlord = "landlord" as const satisfies Role;
 const tenant = "tenant" as const satisfies Role;
 
 export const F = {
+  refNo: "refNo",
   agreementDate: "agreementDate",
   landlordName: "landlordName",
   landlordHkid: "landlordHkid",
@@ -71,6 +72,8 @@ export const S = {
   appointmentBoth: "strike.appointment.both",
   appointmentLandlord: "strike.appointment.landlord",
   appointmentTenant: "strike.appointment.tenant",
+  commissionOnSigning: "strike.commissionWhen.signing",
+  commissionOnPossession: "strike.commissionWhen.possession",
   landlordIdHkid: "strike.landlordId.hkid",
   landlordIdBr: "strike.landlordId.br",
   tenantIdHkid: "strike.tenantId.hkid",
@@ -96,9 +99,12 @@ export const provisionalTenancy: TemplateDef = {
   sections: [
     {
       id: "date",
-      zh: "日期",
-      en: "Date",
-      fields: [field(F.agreementDate, "合約日期", "Agreement date", agent)],
+      zh: "編號及日期",
+      en: "Reference and date",
+      fields: [
+        field(F.refNo, "編號", "Ref. no.", agent),
+        field(F.agreementDate, "合約日期", "Agreement date", agent),
+      ],
     },
     {
       id: "landlord",
@@ -256,6 +262,17 @@ export const provisionalTenancy: TemplateDef = {
         field(F.landlordCommission, "向業主收取佣金（港幣）", "Commission from landlord HK$", agent),
         field(F.tenantCommission, "向租客收取佣金（港幣）", "Commission from tenant HK$", agent),
         field(F.agentCompensation, "悔約賠償代理（港幣）", "Compensation to agent HK$", agent),
+      ],
+      strikes: [
+        {
+          id: "commissionWhen",
+          labelZh: "佣金繳付時間（刪去不適用）",
+          labelEn: "Commission paid on or before",
+          options: [
+            { id: S.commissionOnSigning, zh: "簽署正式租約", en: "signing the Formal Tenancy Agreement" },
+            { id: S.commissionOnPossession, zh: "交吉", en: "delivery of vacant possession" },
+          ],
+        },
       ],
     },
     {

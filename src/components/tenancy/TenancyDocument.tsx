@@ -56,6 +56,10 @@ export function TenancyDocument({ mode }: { mode: "edit" | "print" }) {
             <div className="page-fit">
             <div className="top-meta-row">
               <Copyright />
+              <div className="pta-ref">
+                <span>Ref No. / 編號</span>
+                <Fill id={F.refNo} width="lg" />
+              </div>
             </div>
             <header className="doc-header">
               <h1>臨時租約</h1>
@@ -584,12 +588,23 @@ export function TenancyDocument({ mode }: { mode: "edit" | "print" }) {
                         <div className="bilingual-row">
                           <Stack zh="並向租方收取港幣" en="from the Landlord and HK$" />
                           <Fill id={F.tenantCommission} width="lg" />
-                          <Stack
-                            zh="作為佣金，該等佣金須於簽署正式租約"
-                            en="from the Tenant as commission. Such commission shall be paid on or"
-                          />
+                          <Stack zh="作為佣金。" en="from the Tenant as commission." />
                         </div>
-                        <Block zh="之時或之前繳付。" en="before the date of signing the Formal Tenancy Agreement." />
+                        <Block
+                          zh={
+                            <>
+                              該等佣金須於 *<Opt id={S.commissionOnSigning}>簽署正式租約</Opt> /{" "}
+                              <Opt id={S.commissionOnPossession}>交吉</Opt>
+                              之時或之前繳付。
+                            </>
+                          }
+                          en={
+                            <>
+                              Such commission shall be paid on or before *<Opt id={S.commissionOnSigning}>signing the Formal Tenancy Agreement</Opt>{" "}
+                              / <Opt id={S.commissionOnPossession}>delivery of vacant possession</Opt>.
+                            </>
+                          }
+                        />
                       </div>
                     </div>
                   </td>

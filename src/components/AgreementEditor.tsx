@@ -400,10 +400,19 @@ export function AgreementEditor(props: Props) {
   }
 
   function printPdf() {
-    document.title = title.trim() || "Agreement";
+    const screenTitle = title.trim() || "Agreement";
+    const ref = (values.refNo ?? "").replace(/[\\/:*?"<>|]/g, "-").replace(/\s+/g, " ").trim();
+    document.title = ref || screenTitle;
     if (timer.current) clearTimeout(timer.current);
     void flush();
     window.print();
+    window.addEventListener(
+      "afterprint",
+      () => {
+        document.title = screenTitle;
+      },
+      { once: true },
+    );
   }
 
   async function convertToTenancy() {

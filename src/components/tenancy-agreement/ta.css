@@ -169,6 +169,54 @@
   row-gap: 1mm;
 }
 
+.ta .place {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 3px;
+  flex: 0 0 auto;
+}
+
+.ta .place-unit[role="button"] {
+  cursor: pointer;
+  border-radius: 2px;
+}
+
+.ta .place-unit[role="button"]:hover {
+  background: #fef3c7;
+}
+
+.ta .place-box {
+  position: relative;
+  display: inline-flex;
+  align-items: flex-end;
+}
+
+.ta .place.struck .place-box::after {
+  content: "";
+  position: absolute;
+  left: -1px;
+  right: -3px;
+  top: 0;
+  bottom: 1px;
+  height: 0;
+  margin-block: auto;
+  border-top: 1.2pt solid #111;
+  pointer-events: none;
+  z-index: 1;
+  transform: translateY(-3px);
+}
+
+.ta .place.struck .fill-input {
+  color: #777;
+}
+
+.ta .place.struck .place-unit {
+  text-decoration: line-through;
+  text-decoration-thickness: 1.1pt;
+  text-decoration-color: #111;
+  color: #777;
+}
+
 .ta .h-use {
   font-weight: 700;
   font-size: 9pt;
@@ -268,7 +316,7 @@
 }
 
 .ta .sign-block {
-  margin-top: 7mm;
+  margin-top: 27mm;
 }
 
 .ta .id-row {
@@ -319,6 +367,29 @@
   font-weight: 700;
   font-size: 8.2pt;
   margin: 1.6mm 0 0.5mm;
+  border-radius: 2px;
+}
+
+.ta .room-title[role="button"] {
+  cursor: pointer;
+}
+
+.ta .room-title[role="button"]:hover {
+  background: #fef3c7;
+}
+
+.ta .room.struck {
+  text-decoration: line-through;
+  text-decoration-thickness: 1.1pt;
+  text-decoration-color: #111;
+  color: #777;
+}
+
+.ta .room.struck .fill-input {
+  text-decoration: line-through;
+  text-decoration-thickness: 1.1pt;
+  text-decoration-color: #111;
+  color: #777;
 }
 
 .ta .room .tick {
